@@ -88,13 +88,6 @@
     filter: brightness(0.92);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    a:active,
-    button:active {
-      transform: none;
-    }
-  }
-
   :focus-visible {
     outline: 3px solid var(--color-primary);
     outline-offset: 2px;
@@ -132,16 +125,10 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .practice-target {
-    animation: none;
-  }
-}
-
 /*
  * 음성 도우미 마이크 뒤 배경 (CHANGES 5). 84px 마이크 버튼은 그대로 두고 뒤의 빛 세 겹만 은은하게 일렁인다.
  * 마이크로 듣는 동안에만 .voice-orb-active로 움직이고, 대기·답변 중에는 멈춘 모습으로 둔다.
- * 기기의 동작 줄이기 설정과 상관없이 움직인다(사용자 결정). 듣는 중임을 알려 주는 표시라서다.
+ * 다른 애니메이션처럼 기기의 동작 줄이기 설정과 상관없이 움직인다(사용자 결정).
  */
 .voice-orb-halo {
   background: radial-gradient(circle, rgb(185 230 232 / 0.55) 0%, rgb(185 230 232 / 0) 70%);

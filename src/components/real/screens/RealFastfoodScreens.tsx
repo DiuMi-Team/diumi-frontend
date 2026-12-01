@@ -205,7 +205,7 @@ function ChoiceTile({
 
 /** 장바구니에 담기 전 확인 (RBM05, RBF05). 사이드·음료를 누르면 구성 화면으로 돌아간다 */
 export function RealBurgerConfirmScreen() {
-  const { act, go, back } = useReal();
+  const { act, backToMenu, back } = useReal();
   const draft = useBurgerDraft("burgerConfirm");
   if (draft.set === null) throw new Error("burgerConfirm: 세트/단품을 먼저 골라야 해요");
 
@@ -249,7 +249,7 @@ export function RealBurgerConfirmScreen() {
           type="button"
           onClick={() => {
             act({ type: "addDraftToCart" }, "burger:addToCart");
-            go("menu");
+            backToMenu();
           }}
           className={REAL_PRIMARY_CLASS}
         >

@@ -92,6 +92,8 @@ export async function connectRealtime(options: {
     });
     if (!response.ok) throw new Error(`Realtime 연결 실패 (${response.status})`);
     await pc.setRemoteDescription({ type: "answer", sdp: await response.text() });
+    // 데이터 채널이 열리기 전에 보낸 이벤트는 버려진다. 열린 뒤에 연결됐다고 알린다
+    await waitForOpen(channel);
   } catch (error) {
     close();
     throw error;
@@ -109,6 +111,38 @@ export async function connectRealtime(options: {
     },
     close,
   };
+}
+
+/** 데이터 채널이 이 시간 안에 열리지 않으면 연결 실패로 본다 */
+const CHANNEL_OPEN_TIMEOUT_MS = 10_000;
+
+function waitForOpen(channel: RTCDataChannel): Promise<void> {
+  if (channel.readyState === "open") return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error("데이터 채널 연결 시간 초과")),
+      CHANNEL_OPEN_TIMEOUT_MS,
+    );
+    channel.addEventListener("open", () => {
+      clearTimeout(timer);
+      resolve();
+    });
+    channel.addEventListener("close", () => {
+      clearTimeout(timer);
+      reject(new Error("데이터 채널이 닫혔어요"));
+    });
+  });
+}
+
+/** 글자로 질문하고 답을 요청하는 이벤트 두 개 (말로 물은 것과 같이 음성·글자로 답한다) */
+export function textQuestionEvents(question: string): Record<string, unknown>[] {
+  return [
+    {
+      type: "conversation.item.create",
+      item: { type: "message", role: "user", content: [{ type: "input_text", text: question }] },
+    },
+    { type: "response.create" },
+  ];
 }
 
 /**

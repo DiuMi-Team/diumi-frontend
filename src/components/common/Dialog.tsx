@@ -25,7 +25,7 @@ export function Dialog({
   tone = "default",
   children,
 }: DialogProps) {
-  const ref = useNativeDialog(open);
+  const ref = useNativeDialog(open, onClose);
 
   return (
     <dialog

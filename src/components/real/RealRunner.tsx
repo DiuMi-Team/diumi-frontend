@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { Button } from "@/components/common/Button";
 import { Dialog } from "@/components/common/Dialog";
+import { FreshOnReturn } from "@/components/common/FreshOnReturn";
 import { Header, HeaderChip } from "@/components/common/Header";
 import { NavBar } from "@/components/common/NavBar";
 import { MissionProgress } from "@/components/common/Progress";
@@ -95,8 +96,18 @@ const RESULT_TIMEOUT_MS = 5_000;
  * - 미션 수행 (RCM00~14): 미션 확인 → 주문 → 결제 → 결제 완료 → 판정 결과
  * - 자유 체험 (RCF01~13): 바로 주문 → 결제 → 체험 완료 (판정 없음)
  * 패스트푸드 (RBM00~13, RBF01~12)도 같은 흐름이고, 메뉴 이후 화면만 다르다
+ *
+ * 다른 페이지에 갔다 돌아오면 처음부터 다시 시작한다 (떠날 때 세션을 끝내므로).
  */
 export function RealRunner({ setup }: { setup: RealSetup }) {
+  return (
+    <FreshOnReturn>
+      <RealRunnerScreens setup={setup} />
+    </FreshOnReturn>
+  );
+}
+
+function RealRunnerScreens({ setup }: { setup: RealSetup }) {
   const router = useRouter();
   const mission = setup.mission;
   const firstScreen: RealScreen = mission ? "intro" : "dine";
@@ -226,6 +237,15 @@ export function RealRunner({ setup }: { setup: RealSetup }) {
     setHistory((items) => [...items, next]);
   };
 
+  /** 장바구니에 담은 뒤 메뉴판으로 돌아간다. 지나온 메뉴판 뒤의 화면은 방문 기록에서 지운다 */
+  const backToMenu = () => {
+    track(actionForMove(setup.service, screen, "menu", order));
+    setHistory((items) => {
+      const index = items.lastIndexOf("menu");
+      return index >= 0 ? items.slice(0, index + 1) : [...items, "menu"];
+    });
+  };
+
   /* 자유 체험은 미션 확인 없이 바로 시작한다 (한 번만 시작된다) */
   useEffect(() => {
     if (!mission) tracker.current.start();
@@ -341,6 +361,7 @@ export function RealRunner({ setup }: { setup: RealSetup }) {
             order,
             act,
             go,
+            backToMenu,
             back,
             finishPayment,
             restart,
@@ -368,7 +389,6 @@ export function RealRunner({ setup }: { setup: RealSetup }) {
         question={voice.question}
         answer={voice.answer}
         onMicClick={voice.onMicClick}
-        onRetry={voice.retry}
       />
       <Dialog
         open={quitOpen}

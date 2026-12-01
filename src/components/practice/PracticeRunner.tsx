@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/common/Button";
 import { Dialog } from "@/components/common/Dialog";
+import { FreshOnReturn } from "@/components/common/FreshOnReturn";
 import { GuideBubble } from "@/components/common/GuideBubble";
 import { Header, HeaderChip } from "@/components/common/Header";
 import { NavBar } from "@/components/common/NavBar";
@@ -27,8 +28,19 @@ import {
 } from "@/features/practice/engine";
 import type { PracticeMission } from "@/features/practice/types";
 
-/** 미션 데이터 하나로 오늘의 미션 → 단계별 화면 → 연습 완료를 그린다 */
+/**
+ * 미션 데이터 하나로 오늘의 미션 → 단계별 화면 → 연습 완료를 그린다.
+ * 다른 페이지에 갔다 돌아오면 하던 단계가 아니라 처음부터 다시 시작한다.
+ */
 export function PracticeRunner({ mission }: { mission: PracticeMission }) {
+  return (
+    <FreshOnReturn>
+      <PracticeRunnerScreens mission={mission} />
+    </FreshOnReturn>
+  );
+}
+
+function PracticeRunnerScreens({ mission }: { mission: PracticeMission }) {
   const router = useRouter();
   const [position, setPosition] = useState<PracticePosition>(START_POSITION);
   /** 잘못 눌렀을 때 보여 줄 빨간 안내. null이면 평소 안내 */
@@ -49,10 +61,9 @@ export function PracticeRunner({ mission }: { mission: PracticeMission }) {
     const main = mainRef.current;
     if (!main) return;
     main.scrollTo({ top: 0 });
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     main
       .querySelector("[data-practice-target]")
-      ?.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
+      ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [position, miss]);
 
   const move = (next: PracticePosition) => {

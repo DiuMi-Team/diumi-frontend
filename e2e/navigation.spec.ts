@@ -82,7 +82,7 @@ test("컴포넌트 미리보기는 배포본에서 404다", async ({ page }) => 
   expect(response?.status()).toBe(404);
 });
 
-test("도움말에서 음성 도우미를 테스트해 보고 닫으면 도움말로 돌아온다", async ({ page }) => {
+test("도움말에서 음성 도우미 테스트를 열고 닫으면 도움말로 돌아온다", async ({ page }) => {
   await page.goto("/help");
   await expect(page.getByText("지금 이 버튼으로 연습해 보세요")).toBeVisible();
   await page.getByRole("button", { name: "음성 도우미 테스트해 보기" }).click();
@@ -91,17 +91,10 @@ test("도움말에서 음성 도우미를 테스트해 보고 닫으면 도움�
   await expect(sheet).toBeVisible();
   await expect(sheet).toContainText("편하게 말해 보세요. 연습이에요.");
 
-  await sheet.getByRole("button", { name: "질문 말하기" }).click();
-  await expect(sheet.getByText("듣고 있어요…")).toBeVisible();
-  await expect(sheet.getByRole("button", { name: "듣기 멈추기" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-
-  await sheet.getByRole("button", { name: "“포장은 어떻게 해요?”" }).click();
-  await expect(sheet.getByText("“무엇이 궁금하세요?”")).toBeVisible();
-  await expect(sheet).toContainText("첫 화면에서 ‘포장해서 갈래요’를 누르면 돼요.");
-  await expect(sheet).toContainText("소리로도 들려 드려요");
+  // e2e는 백엔드에 연결되지 않아 AI 연결 실패 안내가 나온다
+  await expect(sheet.getByRole("alert")).toContainText("지금은 AI 도우미에 연결할 수 없어요");
+  await expect(sheet.getByRole("button", { name: "질문 말하기" })).toBeDisabled();
+  await expect(sheet.getByRole("button", { name: "“포장은 어떻게 해요?”" })).toBeDisabled();
 
   await sheet.getByRole("button", { name: "닫기" }).click();
   await expect(sheet).toBeHidden();

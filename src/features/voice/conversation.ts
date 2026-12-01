@@ -85,6 +85,16 @@ export class VoiceConversation {
     if (this.view.status === "listening") this.view.status = "ready";
   }
 
+  /** 말 대신 글자로 물었다 (예시 질문 버튼). 질문이 바로 확정되고 답을 기다린다 */
+  askText(question: string, stepId: number, now: number): void {
+    this.stepId = stepId;
+    this.view = { ...this.view, status: "thinking", question, answer: "" };
+    this.speechStoppedAt = now;
+    this.answerStartedAt = null;
+    this.finalQuestion = question;
+    this.finalAnswer = null;
+  }
+
   /** 서버 이벤트를 반영한다. 질문·답변이 다 모이면 저장할 턴을 돌려준다 */
   handle(event: RealtimeServerEvent, now: number): CompletedTurn | null {
     switch (event.type) {

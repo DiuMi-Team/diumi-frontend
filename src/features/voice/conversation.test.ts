@@ -94,3 +94,28 @@ describe("VoiceConversation", () => {
     expect(needsInputTranscription({ type: "response.done" })).toBe(false);
   });
 });
+
+describe("VoiceConversation 글자 질문", () => {
+  it("글자로 물으면 질문이 바로 확정되고, 답변이 확정되면 한 턴을 돌려준다", () => {
+    const voice = new VoiceConversation();
+    voice.connected();
+    voice.askText("포장은 어떻게 해요?", 11, 1_000);
+    expect(voice.snapshot).toMatchObject({
+      status: "thinking",
+      question: "포장은 어떻게 해요?",
+      answer: "",
+    });
+
+    voice.handle({ type: "response.output_audio_transcript.delta", delta: "포장" }, 1_500);
+    const turn = voice.handle(
+      { type: "response.output_audio_transcript.done", transcript: "포장을 누르세요." },
+      2_000,
+    );
+    expect(turn).toEqual({
+      stepId: 11,
+      question: "포장은 어떻게 해요?",
+      answer: "포장을 누르세요.",
+      responseTimeMs: 500,
+    });
+  });
+});

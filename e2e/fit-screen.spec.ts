@@ -43,11 +43,15 @@ async function overflow(page: Page) {
   });
 }
 
+/** 눌러야 할 곳이 화면 안에 다 보인다. 자동 스크롤이 부드럽게 움직이므로 멈출 때까지 기다린다 */
 async function expectTargetInView(page: Page) {
-  const box = (await target(page).boundingBox())!;
   const height = page.viewportSize()!.height;
-  expect(box.y).toBeGreaterThanOrEqual(0);
-  expect(box.y + box.height).toBeLessThanOrEqual(height);
+  await expect
+    .poll(async () => {
+      const box = await target(page).boundingBox();
+      return box !== null && box.y >= 0 && box.y + box.height <= height;
+    })
+    .toBe(true);
 }
 
 for (const route of [
@@ -74,7 +78,6 @@ for (const mission of [
   "fastfood/practice/coupon",
 ]) {
   test(`${mission} 미션은 휴대폰에서 눌러야 할 곳이 항상 화면 안에 보인다`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
     await startMission(page, `/${mission}`);
 
     for (let step = 0; (await target(page).count()) > 0; step++) {
@@ -92,7 +95,6 @@ for (const mission of [
     page,
   }) => {
     await page.setViewportSize(SMALL_PHONE);
-    await page.emulateMedia({ reducedMotion: "reduce" });
     await startMission(page, `/${mission}`);
 
     while ((await target(page).count()) > 0) {
@@ -105,7 +107,6 @@ for (const mission of [
     page,
   }) => {
     await page.setViewportSize(SMALL_PHONE);
-    await page.emulateMedia({ reducedMotion: "reduce" });
     await startMission(page, `/${mission}`);
 
     const dimmed = page.locator("main button[aria-disabled]").first();

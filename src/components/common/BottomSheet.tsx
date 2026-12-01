@@ -20,7 +20,7 @@ export function BottomSheet({
   heightClass = "h-[520px]",
   children,
 }: BottomSheetProps) {
-  const ref = useNativeDialog(open);
+  const ref = useNativeDialog(open, onClose);
 
   return (
     <dialog

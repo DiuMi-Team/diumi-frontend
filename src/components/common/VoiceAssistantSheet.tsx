@@ -14,7 +14,6 @@ type VoiceAssistantSheetProps = {
   /** AI와 연결된 상태. 없으면 예시 질문·답변만 보여 준다 */
   status?: VoiceStatus;
   errorKind?: VoiceErrorKind | null;
-  onRetry?: () => void;
 };
 
 /** 아직 묻지 않았을 때 보여 주는 질문 예시. 어느 화면에서나 쓸 수 있는 질문 하나로 둔다 */
@@ -36,7 +35,7 @@ const ERROR_TEXT: Record<VoiceErrorKind, { title: string; detail: string }> = {
   },
   unavailable: {
     title: "지금은 AI 도우미에 연결할 수 없어요",
-    detail: "잠시 후 다시 시도해 주세요.",
+    detail: "닫고 잠시 후 다시 열어 주세요.",
   },
 };
 
@@ -48,7 +47,6 @@ export function VoiceAssistantSheet({
   answer,
   status,
   errorKind,
-  onRetry,
 }: VoiceAssistantSheetProps) {
   const listening = status === "listening";
   const micDisabled = status === "connecting" || status === "error";
@@ -77,15 +75,6 @@ export function VoiceAssistantSheet({
         <div role="alert" className="flex flex-col items-center gap-1 text-center">
           <p className="text-20 leading-[1.3] font-bold">{error.title}</p>
           <p className="text-16 text-text-sub">{error.detail}</p>
-          {onRetry && errorKind !== "mic-denied" && (
-            <button
-              type="button"
-              onClick={onRetry}
-              className="mt-2 flex h-12 items-center rounded-full border-2 border-primary px-6 text-18 font-bold text-primary"
-            >
-              다시 연결하기
-            </button>
-          )}
         </div>
       ) : (
         <div className="flex flex-col items-center gap-1 text-center" aria-live="polite">

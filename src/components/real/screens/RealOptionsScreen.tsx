@@ -21,7 +21,7 @@ const TEMPERATURES: { value: Temperature; label: string; icon: ReactNode }[] = [
 
 /** 음료 옵션 (RCM03). 온도를 골라야 장바구니에 담을 수 있다 */
 export function RealOptionsScreen() {
-  const { order, act, go } = useReal();
+  const { order, act, go, backToMenu } = useReal();
   const [needTemperature, setNeedTemperature] = useState(false);
   const draft = order.draft;
   if (draft?.type !== "drink") return null;
@@ -35,7 +35,7 @@ export function RealOptionsScreen() {
       return;
     }
     act({ type: "addDraftToCart" }, "options:confirm");
-    go("menu");
+    backToMenu();
   };
 
   return (

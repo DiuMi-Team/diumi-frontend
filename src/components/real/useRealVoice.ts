@@ -11,6 +11,7 @@ import {
   connectRealtime,
   ENABLE_INPUT_TRANSCRIPTION,
   MicPermissionError,
+  textQuestionEvents,
   type RealtimeLink,
 } from "@/features/voice/realtime";
 
@@ -35,7 +36,6 @@ export function useRealVoice(
     screenCodeRef.current = screenCode;
   }, [screenCode]);
   const [view, setView] = useState<VoiceView>(() => new VoiceConversation().snapshot);
-  const [attempt, setAttempt] = useState(0);
   const conversation = useRef<VoiceConversation | null>(null);
   const link = useRef<RealtimeLink | null>(null);
   const listenTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -99,7 +99,7 @@ export function useRealVoice(
       link.current = null;
       conversation.current = null;
     };
-  }, [open, attempt, tracker]);
+  }, [open, tracker]);
 
   const onMicClick = useCallback(() => {
     const current = conversation.current;
@@ -124,7 +124,23 @@ export function useRealVoice(
     setView(current.snapshot);
   }, [tracker]);
 
-  const retry = useCallback(() => setAttempt((count) => count + 1), []);
+  /** 말 대신 글자로 묻는다. 연결되어 있고 답을 기다리는 중이 아닐 때만 보낸다 */
+  const askText = useCallback(
+    (question: string) => {
+      const current = conversation.current;
+      const opened = link.current;
+      if (!current || !opened) return;
+      const { status } = current.snapshot;
+      if (status !== "ready" && status !== "listening") return;
+      opened.unlockAudio();
+      opened.setMicEnabled(false);
+      clearTimeout(listenTimer.current);
+      current.askText(question, tracker.current.currentStepId, Date.now());
+      textQuestionEvents(question).forEach((event) => opened.send(event));
+      setView(current.snapshot);
+    },
+    [tracker],
+  );
 
-  return { ...view, onMicClick, retry };
+  return { ...view, onMicClick, askText };
 }

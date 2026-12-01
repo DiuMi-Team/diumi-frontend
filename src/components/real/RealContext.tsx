@@ -14,6 +14,11 @@ type RealContextValue = {
   act: (action: OrderAction, target: string) => void;
   /** 다른 화면으로 간다 (이전으로를 누르면 돌아온다) */
   go: (screen: RealScreen) => void;
+  /**
+   * 장바구니에 담고 메뉴판으로 돌아간다. 새 화면을 쌓지 않고 지나온 메뉴판으로 되돌아가서,
+   * 이전으로를 눌렀을 때 담느라 거친 옵션·구성 화면(이제 고르는 메뉴가 없음)으로 가지 않는다.
+   */
+  backToMenu: () => void;
   /** 이전 화면으로 돌아간다 (유료·무료 옵션을 다 고르고 옵션 화면으로 돌아갈 때) */
   back: () => void;
   /** 결제를 마친다 (결제 수단 화면의 완료 버튼) */

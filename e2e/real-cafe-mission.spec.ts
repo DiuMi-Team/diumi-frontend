@@ -286,9 +286,13 @@ test("이전으로는 직전 화면으로 돌아가고, 고른 내용은 그대�
   await addIcedAmericano(page);
   await expect(page.getByText("4 / 9")).toBeVisible();
 
+  // 담고 나면 옵션 화면은 방문 기록에서 빠져서, 이전으로는 매장·포장 선택으로 간다
   await page.getByRole("button", { name: "이전으로" }).click();
-  await expect(page.getByText("3 / 9")).toBeVisible();
-  await page.getByRole("button", { name: "이전으로" }).click();
+  await expect(page.getByRole("heading", { name: "어떻게 이용하시나요?" })).toBeVisible();
+  // 다시 메뉴판으로 가면 담아 둔 메뉴가 그대로 있다
+  await page.getByRole("button", { name: "포장해서 갈래요" }).click();
+  await expect(page.getByRole("heading", { name: "메뉴를 더 담아 보세요" })).toBeVisible();
+
   await page.getByRole("button", { name: "이전으로" }).click();
   await page.getByRole("button", { name: "이전으로" }).click();
   await expect(page.getByRole("heading", { name: "오늘의 미션" })).toBeVisible();
@@ -297,7 +301,7 @@ test("이전으로는 직전 화면으로 돌아가고, 고른 내용은 그대�
   await expect(page).toHaveURL("/cafe/real");
 });
 
-test("음성 도우미를 열면 AI에 연결하고, 연결할 수 없으면 안내와 다시 연결하기를 보여 준다", async ({
+test("음성 도우미를 열면 AI에 연결하고, 연결할 수 없으면 닫고 다시 열라고 안내한다", async ({
   page,
 }) => {
   // e2e는 백엔드에 연결되지 않으므로 연결 실패 안내가 나온다
@@ -307,8 +311,8 @@ test("음성 도우미를 열면 AI에 연결하고, 연결할 수 없으면 안
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole("alert")).toContainText("지금은 AI 도우미에 연결할 수 없어요");
   await expect(sheet.getByRole("button", { name: "질문 말하기" })).toBeDisabled();
-  await sheet.getByRole("button", { name: "다시 연결하기" }).click();
-  await expect(sheet.getByRole("alert")).toContainText("지금은 AI 도우미에 연결할 수 없어요");
+  await expect(sheet.getByRole("alert")).toContainText("닫고 잠시 후 다시 열어 주세요.");
+  await expect(sheet.getByRole("button", { name: "다시 연결하기" })).toHaveCount(0);
   await sheet.getByRole("button", { name: "닫기" }).click();
   await expect(sheet).toBeHidden();
 });

@@ -67,13 +67,12 @@ test("안내를 따라 처음부터 끝까지 완주하고 3,200원을 결제한
 });
 
 test("눌러야 할 곳만 강조하고 나머지는 흐리게 보인다", async ({ page }) => {
-  // 강조 테두리는 1.5초마다 깜빡이므로, 움직임 줄이기 설정에서 멈춘 상태의 색을 확인한다
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await startBasic(page);
 
   const highlighted = target(page);
   await expect(highlighted).toHaveCSS("outline-style", "solid");
-  await expect(highlighted).toHaveCSS("outline-color", "rgb(245, 166, 91)");
+  // 강조 테두리는 1.5초마다 깜빡여서 투명도만 바뀐다. 색은 주황(245, 166, 91)이다
+  await expect(highlighted).toHaveCSS("outline-color", /^rgba?\(245, 166, 91/);
   await expect(highlighted).toHaveCSS("outline-width", "4px");
 
   const dimmed = page.getByRole("button", { name: "매장에서 먹어요" });
@@ -85,6 +84,19 @@ test("강조 테두리는 1.5초 간격으로 깜빡인다", async ({ page }) =>
   await startBasic(page);
   await expect(target(page)).toHaveCSS("animation-duration", "1.5s");
   await expect(target(page)).toHaveCSS("animation-iteration-count", "infinite");
+});
+
+test("기기의 동작 줄이기 설정이 켜져 있어도 깜빡임과 눌림 효과가 그대로다", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await startBasic(page);
+  await expect(target(page)).toHaveCSS("animation-name", "practice-pulse");
+
+  // 누르고 있는 동안 버튼이 살짝 작아진다
+  const box = (await target(page).boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await expect(target(page)).toHaveCSS("transform", "matrix(0.97, 0, 0, 0.97, 0, 0)");
+  await page.mouse.up();
 });
 
 test("다른 곳을 누르면 빨간 안내가 뜨고 선택은 바뀌지 않는다", async ({ page }) => {

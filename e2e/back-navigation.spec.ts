@@ -58,6 +58,7 @@ test("실전 미션에서 뒤로 가기를 누르면 한 화면씩 돌아가고,
   await expect(page).toHaveURL("/cafe/real/mission");
   await page.getByRole("button", { name: "미션 시작하기" }).click();
   await page.getByRole("button", { name: "포장해서 갈래요" }).click();
+  await page.getByRole("button", { name: "커피", exact: true }).click();
   await page.getByRole("button", { name: "아메리카노 3,200원" }).click();
   await expect(page.getByText("3 / 9")).toBeVisible();
 
@@ -95,6 +96,7 @@ test("카페 실전에서 장바구니에 담은 뒤 이전으로를 누르면 �
 }) => {
   await page.goto("/cafe/real/free");
   await page.getByRole("button", { name: "포장해서 갈래요" }).click();
+  await page.getByRole("button", { name: "커피", exact: true }).click();
   await page.getByRole("button", { name: "아메리카노 3,200원" }).click();
   await page.getByRole("button", { name: "ICE" }).click();
   await page.getByRole("button", { name: "선택 완료" }).click();

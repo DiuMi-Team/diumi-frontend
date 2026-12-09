@@ -35,6 +35,24 @@ describe("주문 동작 → 백엔드 행동", () => {
       actionType: "NEXT",
       targetCode: "BUTTON_ADD_TO_CART",
     });
+    // 담는 메뉴가 완성돼 있으면 item을 함께 보낸다
+    const ready = play([
+      { type: "selectMenu", menuId: "lemonade" },
+      { type: "setPaidOption", option: "honey", count: 1 },
+    ]);
+    expect(actionForOrder({ type: "addDraftToCart" }, ready)?.actionData).toEqual({
+      item: {
+        menu: "MENU_LEMONADE",
+        category: "DRINK",
+        temperature: "TEMP_ICE",
+        size: "SIZE_LARGE",
+        paidOptions: { HONEY_ADD: 1 },
+        iceAmount: "ICE_NORMAL",
+        sweetness: "SWEET_NORMAL",
+        straw: "STRAW_NO",
+        quantity: 1,
+      },
+    });
   });
 
   it("수량은 늘었는지 줄었는지와 바뀐 뒤 수량을 보낸다", () => {
@@ -83,7 +101,27 @@ describe("주문 동작 → 백엔드 행동", () => {
     });
   });
 
-  it("유료·무료 옵션과 쿠폰은 코드표에 없어 보내지 않는다", () => {
+  it("패스트푸드 단품 옵션은 고를 때마다 OPTION으로 보낸다", () => {
+    const order = play([{ type: "selectSimple", menuId: "boneless" }]);
+    expect(
+      actionForOrder({ type: "setSimpleOption", group: "sauce", choice: "soyHoney" }, order),
+    ).toEqual({
+      actionType: "OPTION",
+      targetCode: "SAUCE_SOY_HONEY",
+    });
+    expect(
+      actionForOrder({ type: "setSimpleOption", group: "size", choice: "L" }, order)?.targetCode,
+    ).toBe("SIZE_L");
+    expect(
+      actionForOrder({ type: "setSimpleOption", group: "pieces", choice: "4" }, order)?.targetCode,
+    ).toBe("PIECE_4");
+    expect(
+      actionForOrder({ type: "setSimpleOption", group: "flavor", choice: "chili" }, order)
+        ?.targetCode,
+    ).toBe("FLAVOR_CHILI");
+  });
+
+  it("카페 유료·무료 옵션과 쿠폰은 누를 때 보내지 않는다 (유료·무료 옵션은 장바구니 items로 간다)", () => {
     const order = play([]);
     expect(actionForOrder({ type: "setPaidOption", option: "shot", count: 1 }, order)).toBeNull();
     expect(
@@ -108,7 +146,17 @@ describe("화면 이동 버튼 → 백엔드 행동", () => {
       targetCode: "BUTTON_ORDER",
       actionData: {
         items: [
-          { menu: "MENU_AMERICANO", temperature: "TEMP_ICE", size: "SIZE_LARGE", quantity: 2 },
+          {
+            menu: "MENU_AMERICANO",
+            category: "COFFEE",
+            temperature: "TEMP_ICE",
+            size: "SIZE_LARGE",
+            paidOptions: {},
+            iceAmount: "ICE_NORMAL",
+            strength: "STRENGTH_NORMAL",
+            straw: "STRAW_YES",
+            quantity: 2,
+          },
         ],
       },
     });
@@ -138,6 +186,7 @@ describe("화면 이동 버튼 → 백엔드 행동", () => {
       items: [
         {
           menu: "MENU_BULGOGI_BURGER",
+          category: "BURGER",
           mealType: "MEAL_SET",
           side: "SIDE_FRIES",
           drink: "DRINK_COLA",
@@ -160,7 +209,62 @@ describe("화면 이동 버튼 → 백엔드 행동", () => {
       { type: "addDraftToCart" },
     ]);
     expect(cartItems("fastfood", single.cart)).toEqual([
-      { menu: "MENU_CHEESE_BURGER", mealType: "MEAL_SINGLE", side: null, drink: null, quantity: 1 },
+      {
+        menu: "MENU_CHEESE_BURGER",
+        category: "BURGER",
+        mealType: "MEAL_SINGLE",
+        side: null,
+        drink: null,
+        quantity: 1,
+      },
+    ]);
+  });
+
+  it("카페 음료는 분류, 유료 옵션 {코드: 개수}, 고른 무료 옵션을 함께 보낸다", () => {
+    const order = play([
+      { type: "selectMenu", menuId: "blackSesameLatte" },
+      { type: "setTemperature", value: "ice" },
+      { type: "setPaidOption", option: "shot", count: 2 },
+      { type: "setPaidOption", option: "whip", count: 1 },
+      { type: "setPaidOption", option: "vanilla", count: 1 },
+      { type: "setPaidOption", option: "vanilla", count: 0 },
+      { type: "setFreeOption", key: "ice", value: "less" },
+      { type: "setFreeOption", key: "straw", value: "none" },
+      { type: "addDraftToCart" },
+    ]);
+    expect(cartItems("cafe", order.cart)).toEqual([
+      {
+        menu: "MENU_BLACK_SESAME_LATTE",
+        category: "NEW",
+        temperature: "TEMP_ICE",
+        size: "SIZE_LARGE",
+        paidOptions: { SHOT_ADD: 2, WHIPPED_CREAM: 1 },
+        iceAmount: "ICE_LESS",
+        sweetness: "SWEET_NORMAL",
+        straw: "STRAW_NO",
+        quantity: 1,
+      },
+    ]);
+  });
+
+  it("패스트푸드 단품은 세트 필드 없이 분류와 옵션 필드를 보낸다", () => {
+    const order = play([
+      { type: "selectSimple", menuId: "boneless" },
+      { type: "setSimpleOption", group: "size", choice: "L" },
+      { type: "setSimpleOption", group: "sauce", choice: "soyHoney" },
+      { type: "addDraftToCart" },
+      { type: "selectSimple", menuId: "cheeseStick" },
+      { type: "addDraftToCart" },
+    ]);
+    expect(cartItems("fastfood", order.cart)).toEqual([
+      {
+        menu: "MENU_BONELESS",
+        category: "CHICKEN",
+        size: "SIZE_L",
+        sauce: "SAUCE_SOY_HONEY",
+        quantity: 1,
+      },
+      { menu: "MENU_CHEESE_STICK", category: "SIDE", quantity: 1 },
     ]);
   });
 });

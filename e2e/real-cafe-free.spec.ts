@@ -4,6 +4,7 @@ const main = (page: Page) => page.locator("main");
 
 async function orderAndPay(page: Page, method: "신용·체크카드" | "모바일페이" | "기프트카드") {
   await page.getByRole("button", { name: "매장에서 먹어요" }).click();
+  await page.getByRole("button", { name: "커피", exact: true }).click();
   await page.getByRole("button", { name: "카페라떼 4,200원" }).click();
   await page.getByRole("button", { name: "HOT" }).click();
   await page.getByRole("button", { name: "선택 완료" }).click();

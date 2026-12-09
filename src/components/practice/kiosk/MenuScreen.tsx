@@ -125,6 +125,7 @@ function CartSummary({ cart }: { cart: CartItem[] }) {
  */
 function cartLineDetail(item: CartItem): string {
   if (item.type === "drink") return `${itemDetail(item, { short: true })} `;
+  if (item.type === "simple") return "";
   const contents = setContents(item, "·");
   return contents ? `(${contents}) ` : "";
 }

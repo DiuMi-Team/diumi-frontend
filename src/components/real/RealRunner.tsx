@@ -13,7 +13,9 @@ import { VoiceAssistantSheet } from "@/components/common/VoiceAssistantSheet";
 import { VoiceButton } from "@/components/common/VoiceButton";
 import { HomeFilledIcon } from "@/components/icons/ui-icons";
 import { KIOSK_COPY } from "@/components/practice/kiosk/copy";
-import { RealProvider } from "@/components/real/RealContext";
+import { RealProvider, type MenuCategory } from "@/components/real/RealContext";
+import { DEFAULT_CAFE_CATEGORY } from "@/features/cafe/catalog";
+import { DEFAULT_FASTFOOD_CATEGORY } from "@/features/fastfood/catalog";
 import { RealMissionIntro } from "@/components/real/RealMissionIntro";
 import { useRealVoice } from "@/components/real/useRealVoice";
 import { useBrowserBack } from "@/components/common/useBrowserBack";
@@ -26,6 +28,7 @@ import {
   RealSetComposeScreen,
 } from "@/components/real/screens/RealFastfoodScreens";
 import { RealFreeOptionsScreen } from "@/components/real/screens/RealFreeOptionsScreen";
+import { RealSimpleOptionsScreen } from "@/components/real/screens/RealSimpleOptionsScreen";
 import { RealMembershipScreen } from "@/components/real/screens/RealMembershipScreen";
 import { RealMenuScreen } from "@/components/real/screens/RealMenuScreen";
 import { RealOptionsScreen } from "@/components/real/screens/RealOptionsScreen";
@@ -64,6 +67,7 @@ const SCREENS: Record<Exclude<RealScreen, "intro">, ComponentType> = {
   setChoice: RealSetChoiceScreen,
   setCompose: RealSetComposeScreen,
   burgerConfirm: RealBurgerConfirmScreen,
+  simpleOptions: RealSimpleOptionsScreen,
   orderReview: RealOrderReviewScreen,
   paymentMethod: RealPaymentMethodScreen,
   payMobile: RealPayMobileScreen,
@@ -80,6 +84,7 @@ const SCREEN_GAP: Partial<Record<RealScreen, string>> = {
   paidOptions: "gap-2.5 short:gap-1.5",
   freeOptions: "gap-2.5 short:gap-1.5",
   setCompose: "gap-2.5 short:gap-1.5",
+  simpleOptions: "gap-2 short:gap-1.5",
   result: "gap-3.5 short:gap-2.5",
 };
 
@@ -120,6 +125,9 @@ function RealRunnerScreens({ setup }: { setup: RealSetup }) {
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [quitOpen, setQuitOpen] = useState(false);
   const [comingSoonOpen, setComingSoonOpen] = useState(false);
+  const firstCategory: MenuCategory =
+    setup.service === "cafe" ? DEFAULT_CAFE_CATEGORY : DEFAULT_FASTFOOD_CATEGORY;
+  const [menuCategory, setMenuCategory] = useState<MenuCategory>(firstCategory);
   const [serverStats, setServerStats] = useState<ServerStats | null>(null);
   const [serverJudgement, setServerJudgement] = useState<
     MissionJudgement | "pending" | "failed" | null
@@ -131,7 +139,11 @@ function RealRunnerScreens({ setup }: { setup: RealSetup }) {
   const eventBuffer = useRef<SessionEvent[]>([]);
   const mainRef = useRef<HTMLElement>(null);
   const screen = history[history.length - 1];
-  const voice = useRealVoice(tracker, voiceOpen, screenCode(setup.service, screen, order));
+  const voice = useRealVoice(
+    tracker,
+    voiceOpen,
+    screenCode(setup.service, screen, order, menuCategory),
+  );
 
   const abandonTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -192,7 +204,10 @@ function RealRunnerScreens({ setup }: { setup: RealSetup }) {
 
   /** 백엔드에 행동을 기록한다. 행동이 일어난 지금 화면의 단계로 보낸다 */
   const track = (action: BackendAction | null) => {
-    if (action && currentProgress !== null) tracker.current.record(currentProgress, action);
+    if (!action || currentProgress === null) return;
+    // 패스트푸드 단품 옵션 화면(3단계)의 장바구니 담기는 연동 코드표대로 ADD_TO_CART(5단계)에 기록한다
+    const isSimpleAdd = screen === "simpleOptions" && action.targetCode === "BUTTON_ADD_TO_CART";
+    tracker.current.record(isSimpleAdd ? 5 : currentProgress, action);
   };
 
   /**
@@ -308,6 +323,7 @@ function RealRunnerScreens({ setup }: { setup: RealSetup }) {
     setElapsedMs(null);
     setServerStats(null);
     setServerJudgement(null);
+    setMenuCategory(firstCategory);
     setHistory([firstScreen]);
   };
 
@@ -369,6 +385,11 @@ function RealRunnerScreens({ setup }: { setup: RealSetup }) {
             serverJudgement,
             retryResult,
             comingSoon: () => setComingSoonOpen(true),
+            menuCategory,
+            setMenuCategory: (category) => {
+              record("tap", `category:${category}`);
+              setMenuCategory(category);
+            },
           }}
         >
           {Screen ? <Screen /> : mission && <RealMissionIntro mission={mission} onStart={start} />}

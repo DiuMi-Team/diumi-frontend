@@ -1,0 +1,175 @@
+[
+  {
+    "id": "blackSesameLatte",
+    "category": "new",
+    "name": "흑임자 라떼",
+    "price": 5300,
+    "icon": "blackSesameLatte",
+    "badge": "new",
+    "tempOptions": ["hot", "ice"],
+    "paidOptions": ["blackSesame", "shot", "vanilla", "whip"],
+    "freeOptions": ["ice", "sweetness", "straw"]
+  },
+  {
+    "id": "vanillaColdbrew",
+    "category": "new",
+    "name": "바닐라 콜드브루",
+    "price": 5500,
+    "icon": "vanillaColdbrew",
+    "badge": "new",
+    "tempOptions": ["hot", "ice"],
+    "paidOptions": ["shot", "vanilla", "whip"],
+    "freeOptions": ["ice", "strength", "straw"]
+  },
+  {
+    "id": "strawberryLatte",
+    "category": "new",
+    "name": "딸기 라떼",
+    "price": 5200,
+    "icon": "strawberryLatte",
+    "badge": "new",
+    "tempOptions": ["hot", "ice"],
+    "paidOptions": ["vanilla", "whip"],
+    "freeOptions": ["ice", "sweetness", "straw"]
+  },
+  {
+    "id": "matchaCreamLatte",
+    "category": "new",
+    "name": "말차 크림 라떼",
+    "price": 5500,
+    "icon": "matchaCreamLatte",
+    "badge": "new",
+    "tempOptions": ["hot", "ice"],
+    "paidOptions": ["vanilla", "whip"],
+    "freeOptions": ["ice", "sweetness", "straw"]
+  },
+  {
+    "id": "americano",
+    "category": "coffee",
+    "name": "아메리카노",
+    "price": 3200,
+    "icon": "americano",
+    "tempOptions": ["hot", "ice"],
+    "paidOptions": ["shot", "vanilla", "hazelnut", "whip"],
+    "freeOptions": ["ice", "strength", "straw"]
+  },
+  {
+    "id": "latte",
+    "category": "coffee",
+    "name": "카페라떼",
+    "price": 4200,
+    "icon": "latte",
+    "tempOptions": ["hot", "ice"],
+    "paidOptions": ["shot", "vanilla", "hazelnut", "whip"],
+    "freeOptions": ["ice", "strength", "straw"]
+  },
+  {
+    "id": "coldbrew",
+    "category": "coffee",
+    "name": "콜드브루",
+    "price": 4500,
+    "icon": "coldbrew",
+    "tempOptions": ["hot", "ice"],
+    "paidOptions": ["shot", "vanilla", "hazelnut", "whip"],
+    "freeOptions": ["ice", "strength", "straw"]
+  },
+  {
+    "id": "mocha",
+    "category": "coffee",
+    "name": "카페모카",
+    "price": 4800,
+    "icon": "mocha",
+    "tempOptions": ["hot", "ice"],
+    "paidOptions": ["shot", "vanilla", "hazelnut", "whip"],
+    "freeOptions": ["ice", "strength", "straw"]
+  },
+  {
+    "id": "decafAmericano",
+    "category": "decaf",
+    "name": "디카페인 아메리카노",
+    "cardName": "아메리카노",
+    "price": 3700,
+    "icon": "americano",
+    "badge": "decaf",
+    "tempOptions": ["hot", "ice"],
+    "paidOptions": ["decafShot", "vanilla", "hazelnut", "whip"],
+    "freeOptions": ["ice", "strength", "straw"]
+  },
+  {
+    "id": "decafLatte",
+    "category": "decaf",
+    "name": "디카페인 카페라떼",
+    "cardName": "카페라떼",
+    "price": 4700,
+    "icon": "latte",
+    "badge": "decaf",
+    "tempOptions": ["hot", "ice"],
+    "paidOptions": ["decafShot", "vanilla", "hazelnut", "whip"],
+    "freeOptions": ["ice", "strength", "straw"]
+  },
+  {
+    "id": "decafColdbrew",
+    "category": "decaf",
+    "name": "디카페인 콜드브루",
+    "cardName": "콜드브루",
+    "price": 5000,
+    "icon": "coldbrew",
+    "badge": "decaf",
+    "tempOptions": ["hot", "ice"],
+    "paidOptions": ["decafShot", "vanilla", "hazelnut", "whip"],
+    "freeOptions": ["ice", "strength", "straw"]
+  },
+  {
+    "id": "decafMocha",
+    "category": "decaf",
+    "name": "디카페인 카페모카",
+    "cardName": "카페모카",
+    "price": 5300,
+    "icon": "mocha",
+    "badge": "decaf",
+    "tempOptions": ["hot", "ice"],
+    "paidOptions": ["decafShot", "vanilla", "hazelnut", "whip"],
+    "freeOptions": ["ice", "strength", "straw"]
+  },
+  {
+    "id": "lemonade",
+    "category": "drink",
+    "name": "레몬에이드",
+    "price": 4800,
+    "icon": "lemonade",
+    "badge": "iceOnly",
+    "tempOptions": ["ice"],
+    "paidOptions": ["lemon", "honey", "sparkling"],
+    "freeOptions": ["ice", "sweetness", "straw"]
+  },
+  {
+    "id": "greenTeaLatte",
+    "category": "drink",
+    "name": "녹차 라떼",
+    "price": 4500,
+    "icon": "greenTeaLatte",
+    "tempOptions": ["hot", "ice"],
+    "paidOptions": ["lemon", "honey", "sparkling"],
+    "freeOptions": ["ice", "sweetness", "straw"]
+  },
+  {
+    "id": "chocoLatte",
+    "category": "drink",
+    "name": "초코 라떼",
+    "price": 4500,
+    "icon": "chocoLatte",
+    "tempOptions": ["hot", "ice"],
+    "paidOptions": ["lemon", "honey", "sparkling"],
+    "freeOptions": ["ice", "sweetness", "straw"]
+  },
+  {
+    "id": "yujaTea",
+    "category": "drink",
+    "name": "유자차",
+    "price": 4300,
+    "icon": "yujaTea",
+    "tempOptions": ["hot", "ice"],
+    "paidOptions": ["lemon", "honey", "sparkling"],
+    "freeOptions": ["ice", "sweetness", "straw"]
+  }
+]

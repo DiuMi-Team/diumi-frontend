@@ -2,7 +2,9 @@ import { getCafeMenu, SIZE_LABEL } from "@/features/cafe/catalog";
 import {
   freeOptionSummaries,
   itemName,
+  itemUnit,
   setContents,
+  simpleOptionNames,
   selectedPaidOptions,
   type DineOption,
   type DrinkItem,
@@ -58,7 +60,10 @@ export function realOrderSummary(order: OrderState): string {
   const items = order.cart
     .map((item) => {
       if (item.type === "drink") return `${realDrinkName(item)} ${item.quantity}잔`;
-      const name = item.quantity > 1 ? `${itemName(item)} ${item.quantity}개` : itemName(item);
+      const name =
+        item.quantity > 1 ? `${itemName(item)} ${item.quantity}${itemUnit(item)}` : itemName(item);
+      if (item.type === "simple")
+        return [name, simpleOptionNames(item)].filter(Boolean).join(" · ");
       return [name, setContents(item)].filter(Boolean).join(" · ");
     })
     .join(", ");

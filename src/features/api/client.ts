@@ -67,8 +67,11 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   return toCamelKeys(envelope.data) as T;
 }
 
-const snakeToCamel = (key: string) => key.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase());
-const camelToSnake = (key: string) => key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+const snakeToCamel = (key: string) =>
+  key.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase());
+/* 대문자 코드 키(유료 옵션 {"SHOT_ADD": 2})는 이미 백엔드 형식이라 그대로 둔다 */
+const camelToSnake = (key: string) =>
+  /^[A-Z][A-Z0-9_]*$/.test(key) ? key : key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 
 function mapKeys(value: unknown, rename: (key: string) => string): unknown {
   if (Array.isArray(value)) return value.map((item) => mapKeys(item, rename));

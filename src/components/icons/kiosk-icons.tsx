@@ -1,5 +1,15 @@
-import type { CafeMenuId, PaidOptionId } from "@/features/cafe/catalog";
-import type { BurgerId, SetDrinkId, SideId } from "@/features/fastfood/catalog";
+import {
+  getCafeMenu,
+  type CafeMenuIcon,
+  type CafeMenuId,
+  type PaidOptionId,
+} from "@/features/cafe/catalog";
+import type {
+  BurgerId,
+  FastfoodMenuId,
+  SetDrinkId,
+  SideId,
+} from "@/features/fastfood/catalog";
 
 /* 키오스크 화면 그림. design/screens의 SVG를 그대로 옮겼다. */
 
@@ -11,10 +21,12 @@ const SHADOW = { fill: "#3D3531", opacity: ".12" } as const;
 
 type CupColors = { band: string; lid: string };
 
-const CUP_COLORS: Record<Exclude<CafeMenuId, "coldbrew">, CupColors> = {
+/** 뚜껑 덮은 종이컵 메뉴 */
+const CUP_COLORS: Partial<Record<CafeMenuIcon, CupColors>> = {
   americano: { band: "#F5A65B", lid: "#3D3531" },
   latte: { band: "#F5A65B", lid: "#55A4E3" },
   mocha: { band: "#3D3531", lid: "#F5A65B" },
+  blackSesameLatte: { band: "#788086", lid: "#3D3531" },
 };
 
 type MenuIconProps = IconProps & {
@@ -23,31 +35,110 @@ type MenuIconProps = IconProps & {
   shadow?: boolean;
 };
 
+/** 카페 메뉴 그림. 메뉴 데이터의 icon 이름으로 고른다 (디카페인은 같은 커피 그림) */
 export function MenuIcon({ menuId, size, shadow = true }: MenuIconProps) {
-  if (menuId === "coldbrew") return <ColdBrewIcon size={size} shadow={shadow} />;
-  const { band, lid } = CUP_COLORS[menuId];
+  const icon = getCafeMenu(menuId).icon;
+  const cup = CUP_COLORS[icon];
 
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className="flex-none">
-      {shadow && <ellipse cx="32" cy="59" rx="16" ry="3" {...SHADOW} />}
-      <path d="M17 21h30l-3 32a4 4 0 0 1-4 3H24a4 4 0 0 1-4-3z" fill="#DFEBEC" />
-      <path d="M18 31h28l-1.3 13H19.3z" fill={band} />
-      <rect x="14" y="14" width="36" height="8" rx="4" fill={lid} />
-      <rect x="20" y="8" width="24" height="8" rx="3.5" fill={lid} />
+      {cup ? (
+        <>
+          {shadow && <ellipse cx="32" cy="59" rx="16" ry="3" {...SHADOW} />}
+          <path d="M17 21h30l-3 32a4 4 0 0 1-4 3H24a4 4 0 0 1-4-3z" fill="#DFEBEC" />
+          <path d="M18 31h28l-1.3 13H19.3z" fill={cup.band} />
+          <rect x="14" y="14" width="36" height="8" rx="4" fill={cup.lid} />
+          <rect x="20" y="8" width="24" height="8" rx="3.5" fill={cup.lid} />
+        </>
+      ) : icon === "yujaTea" ? (
+        <>
+          {shadow && <ellipse cx="30" cy="58" rx="18" ry="3" {...SHADOW} />}
+          <path
+            d="M24 6c-3 4 3 6 0 10M33 6c-3 4 3 6 0 10"
+            stroke="#DFEBEC"
+            strokeWidth="3"
+            strokeLinecap="round"
+            fill="none"
+          />
+          <path d="M10 22h40v14a16 16 0 0 1-16 16h-8a16 16 0 0 1-16-16z" fill="#F5A65B" />
+          <path d="M50 27h3a7 7 0 0 1 0 14h-5" stroke="#F5A65B" strokeWidth="4" fill="none" />
+          <path d="M10 22h40v6H10z" fill="#FDEBD9" />
+        </>
+      ) : (
+        <IcedGlass icon={icon} shadow={shadow} />
+      )}
     </svg>
   );
 }
 
-function ColdBrewIcon({ size, shadow }: IconProps & { shadow: boolean }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className="flex-none">
+/** 얼음 든 투명 잔 음료. [빨대 색, 음료 색, 위에 크림이 있는지] */
+const GLASS: Partial<Record<CafeMenuIcon, [straw: string, liquid: string, cream: boolean]>> = {
+  coldbrew: ["#F5A65B", "#3D3531", false],
+  vanillaColdbrew: ["#F5A65B", "#3D3531", true],
+  matchaCreamLatte: ["#55A4E3", "#5AC7C3", true],
+  greenTeaLatte: ["#55A4E3", "#7FAE4E", false],
+  chocoLatte: ["#F5A65B", "#8B5A3C", false],
+};
+
+const GLASS_PATH = "M17 14h30l-4 39a4 4 0 0 1-4 3H25a4 4 0 0 1-4-3z";
+const LIQUID_PATH = "M19 28h26l-2.6 25a3 3 0 0 1-3 3H24.6a3 3 0 0 1-3-3z";
+const CREAM_PATH = "M18 18c2-6 8-7 14-5 6-2 12-1 14 5z";
+
+function IcedGlass({ icon, shadow }: { icon: CafeMenuIcon; shadow: boolean }) {
+  const straw = (color: string) => (
+    <path d="M38 3l-4 20" stroke={color} strokeWidth="3.5" strokeLinecap="round" />
+  );
+  const base = (color: string) => (
+    <>
       {shadow && <ellipse cx="32" cy="59" rx="15" ry="3" {...SHADOW} />}
-      <path d="M38 3l-4 20" stroke="#F5A65B" strokeWidth="3.5" strokeLinecap="round" />
-      <path d="M17 14h30l-4 39a4 4 0 0 1-4 3H25a4 4 0 0 1-4-3z" fill="#B9E6E8" />
-      <path d="M19 28h26l-2.6 25a3 3 0 0 1-3 3H24.6a3 3 0 0 1-3-3z" fill="#3D3531" />
+      {straw(color)}
+      <path d={GLASS_PATH} fill="#B9E6E8" />
+    </>
+  );
+
+  if (icon === "lemonade") {
+    return (
+      <>
+        {base("#55A4E3")}
+        <path d={LIQUID_PATH} fill="#FDEBD9" />
+        <circle cx="44" cy="17" r="9" fill="#F5A65B" />
+        <circle cx="44" cy="17" r="5.5" fill="#FDEBD9" />
+        <path d="M44 11.5v11M38.5 17h11" stroke="#F5A65B" strokeWidth="1.6" />
+        <rect x="24" y="34" width="8" height="8" rx="2" fill="#FDFDFD" />
+        <rect x="32" y="42" width="7" height="7" rx="2" fill="#FDFDFD" />
+      </>
+    );
+  }
+  if (icon === "strawberryLatte") {
+    return (
+      <>
+        {base("#55A4E3")}
+        <path d="M19 28h26l-1.6 15H20.6z" fill="#FDFDFD" />
+        <path d="M20.6 43h22.8l-1 10a3 3 0 0 1-3 3H24.6a3 3 0 0 1-3-3z" fill="#E5484D" />
+        <path
+          d="M20.6 43c4 3 8-2 11.4 1s7-2 11.4-1"
+          fill="none"
+          stroke="#FDE4E4"
+          strokeWidth="2"
+        />
+        <circle cx="26" cy="49" r="1.6" fill="#FDE4E4" />
+        <circle cx="33" cy="51" r="1.6" fill="#FDE4E4" />
+        <circle cx="38" cy="48" r="1.6" fill="#FDE4E4" />
+        <rect x="24" y="22" width="9" height="9" rx="2" fill="#FDFDFD" opacity=".9" />
+        <rect x="34" y="27" width="8" height="8" rx="2" fill="#FDFDFD" opacity=".9" />
+      </>
+    );
+  }
+
+  const [strawColor, liquid, cream] = GLASS[icon] ?? GLASS.coldbrew!;
+  return (
+    <>
+      {base(strawColor)}
+      <path d={LIQUID_PATH} fill={liquid} />
+      {cream && <path d={CREAM_PATH} fill="#FDFDFD" />}
       <rect x="24" y="22" width="9" height="9" rx="2" fill="#FDFDFD" />
       <rect x="34" y="27" width="8" height="8" rx="2" fill="#FDFDFD" />
-    </svg>
+    </>
   );
 }
 
@@ -259,11 +350,49 @@ export function CardInsertIcon({ size }: IconProps) {
   );
 }
 
-/** 유료 옵션 그림 (샷·바닐라 시럽·헤이즐넛 시럽·휘핑크림) */
+/** 유료 옵션 그림 (샷·시럽·휘핑크림·흑임자 토핑·레몬·꿀·탄산) */
 export function PaidOptionIcon({ option, size }: IconProps & { option: PaidOptionId }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className="flex-none">
-      {option === "shot" && (
+      {option === "blackSesame" && (
+        <>
+          <path d="M10 34h44a22 18 0 0 1-44 0z" fill="#55A4E3" />
+          <ellipse cx="32" cy="32" rx="20" ry="6" fill="#3D3531" />
+          <g fill="#FDFDFD">
+            <ellipse cx="24" cy="31" rx="2" ry="1" />
+            <ellipse cx="32" cy="33" rx="2" ry="1" />
+            <ellipse cx="39" cy="30" rx="2" ry="1" />
+            <ellipse cx="29" cy="29" rx="2" ry="1" />
+          </g>
+        </>
+      )}
+      {option === "lemon" && (
+        <>
+          <circle cx="32" cy="32" r="22" fill="#F5A65B" />
+          <circle cx="32" cy="32" r="16" fill="#FDEBD9" />
+          <path
+            d="M32 16v32M16 32h32M21 21l22 22M43 21L21 43"
+            stroke="#F5A65B"
+            strokeWidth="2.5"
+          />
+        </>
+      )}
+      {option === "honey" && (
+        <>
+          <rect x="22" y="6" width="20" height="8" rx="3" fill="#3D3531" />
+          <path d="M16 18h32v32a8 8 0 0 1-8 8H24a8 8 0 0 1-8-8z" fill="#F5A65B" />
+          <path d="M22 30h20v10H22z" fill="#FDEBD9" />
+        </>
+      )}
+      {option === "sparkling" && (
+        <>
+          <circle cx="22" cy="40" r="9" fill="#B9E6E8" />
+          <circle cx="40" cy="30" r="12" fill="#5AC7C3" />
+          <circle cx="36" cy="52" r="5" fill="#B9E6E8" />
+          <circle cx="46" cy="12" r="5" fill="#B9E6E8" />
+        </>
+      )}
+      {(option === "shot" || option === "decafShot") && (
         <>
           <path d="M16 22h28v22a12 12 0 0 1-12 12h-4a12 12 0 0 1-12-12z" fill="#3D3531" />
           <path d="M44 28h4a7 7 0 0 1 0 14h-4" stroke="#3D3531" strokeWidth="4" fill="none" />
@@ -343,6 +472,19 @@ export function BurgerIcon({
 }
 
 function BurgerLayers({ burgerId }: { burgerId: BurgerId }) {
+  if (burgerId === "shrimp") {
+    return (
+      <>
+        <path d="M10 28a22 16 0 0 1 44 0z" fill="#F5A65B" />
+        <circle cx="24" cy="20" r="1.6" fill="#FDFDFD" />
+        <circle cx="32" cy="16" r="1.6" fill="#FDFDFD" />
+        <circle cx="40" cy="20" r="1.6" fill="#FDFDFD" />
+        <rect x="8" y="29" width="48" height="5" rx="2.5" fill="#5AC7C3" />
+        <rect x="9" y="35" width="46" height="8" rx="4" fill="#F5A65B" />
+        <path d="M10 45h44v4a7 7 0 0 1-7 7H17a7 7 0 0 1-7-7z" fill="#F5A65B" />
+      </>
+    );
+  }
   return (
     <>
       <path d="M10 30a22 18 0 0 1 44 0z" fill="#F5A65B" />
@@ -487,6 +629,239 @@ export function SetDrinkIcon({ drinkId, size }: IconProps & { drinkId: SetDrinkI
       ) : (
         <circle cx="32" cy="37" r="7" fill="#FDFDFD" />
       )}
+    </svg>
+  );
+}
+
+const DRUMSTICK_PATH =
+  "M22 14c8-8 22-4 24 6s-6 18-14 18l-6 8a5 5 0 1 1-6-1 5 5 0 1 1 2-7l7-7c-6-5-11-13-7-17z";
+
+function Drumstick({ transform }: { transform: string }) {
+  return (
+    <g transform={transform}>
+      <path d={DRUMSTICK_PATH} fill="#F5A65B" />
+      <path
+        d="M28 18c4-3 10-2 12 2"
+        stroke="#FDEBD9"
+        strokeWidth="3"
+        strokeLinecap="round"
+        fill="none"
+      />
+    </g>
+  );
+}
+
+/** 컵 음료 (콜라·제로콜라·사이다) */
+function CupDrink({ body, zero = false }: { body: string; zero?: boolean }) {
+  return (
+    <>
+      <path d="M38 2l-4 14" stroke="#3D3531" strokeWidth="3.5" strokeLinecap="round" />
+      <path d="M17 21h30l-3 32a4 4 0 0 1-4 3H24a4 4 0 0 1-4-3z" fill={body} />
+      <rect x="14" y="14" width="36" height="8" rx="4" fill="#DFEBEC" />
+      {zero ? (
+        <>
+          <circle cx="32" cy="37" r="7" fill="#5AC7C3" />
+          <circle cx="32" cy="37" r="3.5" fill="none" stroke="#FDFDFD" strokeWidth="2" />
+        </>
+      ) : (
+        <circle cx="32" cy="37" r="7" fill="#FDFDFD" />
+      )}
+    </>
+  );
+}
+
+const SUNDAE_CREAM = "M18 30c-3-8 3-13 9-12 1-8 13-9 15-1 6 1 7 9 4 13z";
+
+/** 선데 컵 (선데·쿠키 선데·초코 선데). topping은 크림 위에 얹는 것 */
+function SundaeCup({ topping }: { topping?: "cookie" | "choco" }) {
+  return (
+    <>
+      <path d={SUNDAE_CREAM} fill="#FDFDFD" stroke="#DFEBEC" strokeWidth="3" />
+      {topping === "cookie" && (
+        <>
+          <circle cx="25" cy="18" r="3" fill="#3D3531" />
+          <circle cx="38" cy="16" r="2.5" fill="#3D3531" />
+          <circle cx="32" cy="22" r="2" fill="#3D3531" />
+        </>
+      )}
+      {topping === "choco" && <path d="M19 28c4-4 8 2 13-2s9 2 13-1v3H19z" fill="#3D3531" />}
+      <path d="M14 30h36l-5 16a6 6 0 0 1-6 4H25a6 6 0 0 1-6-4z" fill="#55A4E3" />
+      <rect x="26" y="50" width="12" height="6" rx="2" fill="#55A4E3" />
+    </>
+  );
+}
+
+/** 바닥 그림자가 없는 그림 (시안 그대로) */
+const NO_SHADOW: readonly FastfoodMenuId[] = ["fries", "coleslaw", "cola", "zeroCola", "cider", "softCone"];
+
+/** 패스트푸드 단품 메뉴 그림 (치킨·사이드·음료·디저트, FC02~FC05) */
+export function FastfoodMenuIcon({
+  menuId,
+  size,
+  shadow = true,
+}: IconProps & { menuId: FastfoodMenuId; shadow?: boolean }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className="flex-none">
+      {shadow && !NO_SHADOW.includes(menuId) && (
+        <ellipse cx="32" cy="59" rx="18" ry="3" {...SHADOW} />
+      )}
+      {menuId === "wing2" && (
+        <>
+          <Drumstick transform="translate(-8 4) rotate(-12 32 32)" />
+          <Drumstick transform="translate(8 6) rotate(14 32 32)" />
+        </>
+      )}
+      {menuId === "drumstick" && <Drumstick transform="translate(0 4)" />}
+      {menuId === "tender2" && (
+        <>
+          <rect
+            x="9"
+            y="18"
+            width="30"
+            height="16"
+            rx="8"
+            fill="#F5A65B"
+            transform="rotate(-12 24 26)"
+          />
+          <rect
+            x="24"
+            y="32"
+            width="32"
+            height="16"
+            rx="8"
+            fill="#F5A65B"
+            transform="rotate(8 40 40)"
+          />
+          <path
+            d="M15 25h16M30 40h18"
+            stroke="#FDEBD9"
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+        </>
+      )}
+      {menuId === "boneless" && (
+        <>
+          <circle cx="20" cy="24" r="8" fill="#F5A65B" />
+          <circle cx="32" cy="20" r="9" fill="#F5A65B" />
+          <circle cx="44" cy="24" r="8" fill="#F5A65B" />
+          <path d="M8 28h48l-5 26a3 3 0 0 1-3 3H16a3 3 0 0 1-3-3z" fill="#55A4E3" />
+          <rect x="20" y="36" width="24" height="8" rx="4" fill="#FDFDFD" />
+        </>
+      )}
+      {menuId === "fries" && <FriesLayers />}
+      {menuId === "seasonedFries" && (
+        <>
+          <path d="M14 26l12-14 6 16z" fill="#F5A65B" />
+          <path d="M30 24l14-12 4 18z" fill="#F5A65B" />
+          <path d="M24 22l10-14 6 16z" fill="#F5A65B" />
+          <path d="M8 28h48l-5 26a3 3 0 0 1-3 3H16a3 3 0 0 1-3-3z" fill="#3D3531" />
+          <circle cx="24" cy="40" r="2" fill="#F5A65B" />
+          <circle cx="34" cy="44" r="2" fill="#F5A65B" />
+          <circle cx="42" cy="38" r="2" fill="#F5A65B" />
+        </>
+      )}
+      {menuId === "cheeseStick" && (
+        <>
+          <rect
+            x="8"
+            y="18"
+            width="40"
+            height="11"
+            rx="5.5"
+            fill="#F5A65B"
+            transform="rotate(-10 28 24)"
+          />
+          <rect
+            x="14"
+            y="32"
+            width="42"
+            height="11"
+            rx="5.5"
+            fill="#F5A65B"
+            transform="rotate(6 35 37)"
+          />
+          <rect
+            x="44"
+            y="18"
+            width="10"
+            height="9"
+            rx="4"
+            fill="#FDEBD9"
+            transform="rotate(-10 49 22)"
+          />
+          <rect x="50" y="33" width="9" height="9" rx="4" fill="#FDEBD9" />
+        </>
+      )}
+      {menuId === "coleslaw" && (
+        <>
+          <circle cx="21" cy="28" r="9" fill="#5AC7C3" />
+          <circle cx="32" cy="23" r="10" fill="#B9E6E8" />
+          <circle cx="43" cy="28" r="9" fill="#5AC7C3" />
+          <circle cx="31" cy="29" r="4" fill="#F5A65B" />
+          <path d="M8 32h48a24 22 0 0 1-48 0z" fill="#55A4E3" />
+        </>
+      )}
+      {menuId === "cola" && <CupDrink body="#3D3531" />}
+      {menuId === "zeroCola" && <CupDrink body="#3D3531" zero />}
+      {menuId === "cider" && <CupDrink body="#B9E6E8" />}
+      {menuId === "orangeJuice" && (
+        <>
+          <rect x="26" y="4" width="12" height="7" rx="2" fill="#55A4E3" />
+          <path
+            d="M26 11h12v6l5 7v30a4 4 0 0 1-4 4H25a4 4 0 0 1-4-4V24l5-7z"
+            fill="#F5A65B"
+          />
+          <rect x="21" y="30" width="22" height="14" fill="#FDEBD9" />
+          <circle cx="32" cy="37" r="4" fill="#F5A65B" />
+        </>
+      )}
+      {menuId === "softCone" && (
+        <>
+          <path d="M22 30h20L32 60z" fill="#F5A65B" />
+          <path d="M25 36l12 6M27 44l8 4" stroke="#FDEBD9" strokeWidth="2" />
+          <path
+            d="M20 30c-4-8 2-14 8-13 0-8 10-11 14-4 6 1 8 9 2 17z"
+            fill="#FDFDFD"
+            stroke="#DFEBEC"
+            strokeWidth="3"
+          />
+          <path
+            d="M32 6c2 2 2 5 0 7"
+            stroke="#DFEBEC"
+            strokeWidth="3"
+            fill="none"
+            strokeLinecap="round"
+          />
+        </>
+      )}
+      {menuId === "sundae" && <SundaeCup />}
+      {menuId === "cookieSundae" && <SundaeCup topping="cookie" />}
+      {menuId === "chocoSundae" && <SundaeCup topping="choco" />}
+    </svg>
+  );
+}
+
+/** 소스 컵 (휠레 소스, FO05) */
+export function SauceCupIcon({ size, tone }: IconProps & { tone: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className="flex-none">
+      <path d="M12 28h40l-4 22a6 6 0 0 1-6 5H22a6 6 0 0 1-6-5z" fill="#DFEBEC" />
+      <ellipse cx="32" cy="28" rx="20" ry="6" fill={tone} />
+      <path d="M26 26c3-3 9-3 12 0" stroke="#FDFDFD" strokeWidth="2" fill="none" opacity=".7" />
+    </svg>
+  );
+}
+
+/** 양념 통 (양념감자 맛, FO09) */
+export function ShakerIcon({ size, tone }: IconProps & { tone: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className="flex-none">
+      <rect x="20" y="10" width="24" height="10" rx="4" fill="#788086" />
+      <circle cx="28" cy="15" r="1.5" fill="#FDFDFD" />
+      <circle cx="36" cy="15" r="1.5" fill="#FDFDFD" />
+      <path d="M18 20h28v30a6 6 0 0 1-6 6H24a6 6 0 0 1-6-6z" fill={tone} />
+      <rect x="22" y="30" width="20" height="12" rx="3" fill="#FDFDFD" opacity=".8" />
     </svg>
   );
 }

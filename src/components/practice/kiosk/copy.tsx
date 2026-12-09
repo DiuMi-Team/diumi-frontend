@@ -7,8 +7,12 @@ import {
   MenuIcon,
   MobilePayIcon,
 } from "@/components/icons/kiosk-icons";
-import { CAFE_CATEGORIES, CAFE_MENUS, DEFAULT_CATEGORY } from "@/features/cafe/catalog";
-import { BURGER_CATEGORIES, BURGERS, DEFAULT_BURGER_CATEGORY } from "@/features/fastfood/catalog";
+import { CAFE_CATEGORIES, cafeMenusIn, DEFAULT_CATEGORY } from "@/features/cafe/catalog";
+import {
+  BURGER_CATEGORIES,
+  DEFAULT_BURGER_CATEGORY,
+  PRACTICE_BURGERS,
+} from "@/features/fastfood/catalog";
 import type { PracticeService } from "@/features/practice/types";
 
 /** 메뉴판 한 칸 */
@@ -69,7 +73,8 @@ export const KIOSK_COPY: Record<PracticeService, KioskCopy> = {
       categories: CAFE_CATEGORIES,
       defaultCategory: DEFAULT_CATEGORY,
       moreTitle: "메뉴를 더 담아 보세요",
-      items: CAFE_MENUS.map((menu) => ({
+      /* 연습 키오스크는 커피 분류만 연다 */
+      items: cafeMenusIn("coffee").map((menu) => ({
         id: `menu:${menu.id}`,
         name: menu.name,
         price: menu.price,
@@ -88,7 +93,7 @@ export const KIOSK_COPY: Record<PracticeService, KioskCopy> = {
       categories: BURGER_CATEGORIES,
       defaultCategory: DEFAULT_BURGER_CATEGORY,
       moreTitle: "메뉴를 더 골라 보세요",
-      items: BURGERS.map((burger) => ({
+      items: PRACTICE_BURGERS.map((burger) => ({
         id: `menu:${burger.id}`,
         name: burger.name,
         price: burger.price,

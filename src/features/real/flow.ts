@@ -16,6 +16,8 @@ export type RealScreen =
   | "setChoice"
   | "setCompose"
   | "burgerConfirm"
+  /** 치킨·사이드·음료·디저트 메뉴별 옵션 (FO04~FO13) */
+  | "simpleOptions"
   | "orderReview"
   /* 결제 이후 */
   | "paymentMethod"
@@ -58,6 +60,7 @@ export function realProgress(
     const steps: Partial<Record<RealScreen, Progress>> = {
       menu: { step: cartFilled ? 6 : 2, label: "메뉴 선택" },
       setChoice: { step: 3, label: "구성 선택" },
+      simpleOptions: { step: 3, label: "옵션 선택" },
       setCompose: { step: 4, label: "사이드·음료" },
       burgerConfirm: { step: 5, label: "장바구니 담기" },
       orderReview: { step: 7, label: "주문 확인" },

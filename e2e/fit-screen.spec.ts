@@ -156,6 +156,7 @@ test("실전 미션은 휴대폰에서 화면마다 다음으로 가는 버튼�
   await page.getByRole("button", { name: "미션 시작하기" }).click();
   await page.getByRole("button", { name: "포장해서 갈래요" }).click();
   await expectInView("선택한 메뉴 보기");
+  await page.getByRole("button", { name: "커피", exact: true }).click();
   await page.getByRole("button", { name: "아메리카노 3,200원" }).click();
   await expectInView("선택 완료");
   await page.getByRole("button", { name: /유료 옵션/ }).click();

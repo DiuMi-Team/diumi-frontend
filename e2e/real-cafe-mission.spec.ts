@@ -13,6 +13,7 @@ async function startMission(page: Page) {
 /** 포장 → 아메리카노 → ICE → 선택 완료까지 해서 메뉴 화면으로 돌아온다 */
 async function addIcedAmericano(page: Page) {
   await page.getByRole("button", { name: "포장해서 갈래요" }).click();
+  await page.getByRole("button", { name: "커피", exact: true }).click();
   await page.getByRole("button", { name: "아메리카노 3,200원" }).click();
   await page.getByRole("button", { name: "ICE" }).click();
   await page.getByRole("button", { name: "선택 완료" }).click();
@@ -50,6 +51,7 @@ test("강조 없이 스스로 아이스 아메리카노 Large 2잔을 포장·�
   await expect(page.getByText("2 / 9")).toBeVisible();
   await expect(page.getByRole("heading", { name: "메뉴를 선택해 주세요" })).toBeVisible();
 
+  await page.getByRole("button", { name: "커피", exact: true }).click();
   await page.getByRole("button", { name: "아메리카노 3,200원" }).click();
   await expect(page.getByText("3 / 9")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Large/ })).toHaveAttribute(
@@ -180,6 +182,7 @@ test("미션과 다르게 주문하면 주문은 완료되고, 서버 판정의 
     .click();
 
   await page.getByRole("button", { name: "포장해서 갈래요" }).click();
+  await page.getByRole("button", { name: "커피", exact: true }).click();
   await page.getByRole("button", { name: "아메리카노 3,200원" }).click();
   await page.getByRole("button", { name: "ICE" }).click();
   await page.getByRole("button", { name: /^Extra/ }).click();
@@ -245,6 +248,7 @@ test("다시 도전하기를 누르면 미션 확인부터 새로 시작한다",
 test("온도를 고르지 않고 선택 완료를 누르면 온도를 고르라고 알려 준다", async ({ page }) => {
   await startMission(page);
   await page.getByRole("button", { name: "포장해서 갈래요" }).click();
+  await page.getByRole("button", { name: "커피", exact: true }).click();
   await page.getByRole("button", { name: "아메리카노 3,200원" }).click();
 
   await page.getByRole("button", { name: "선택 완료" }).click();
@@ -272,6 +276,7 @@ test("유료 옵션에서 휘핑크림을 넣으면 음료 포함 금액이 오�
 }) => {
   await startMission(page);
   await page.getByRole("button", { name: "포장해서 갈래요" }).click();
+  await page.getByRole("button", { name: "커피", exact: true }).click();
   await page.getByRole("button", { name: "카페모카 4,800원" }).click();
   await page.getByRole("button", { name: /유료 옵션/ }).click();
 

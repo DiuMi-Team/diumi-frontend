@@ -16,11 +16,16 @@ import {
 } from "@/features/cafe/catalog";
 import { getCoupon, type Coupon, type CouponId } from "@/features/order/coupons";
 import {
+  chosenMenuOptions,
+  defaultMenuOptions,
+  FASTFOOD_CATEGORY_LABEL,
   getBurger,
+  getFastfoodMenu,
   getSetDrink,
   getSide,
   SINGLE_CONTENTS,
   type BurgerId,
+  type FastfoodMenuId,
   type SetDrinkId,
   type SideId,
 } from "@/features/fastfood/catalog";
@@ -58,14 +63,23 @@ export type BurgerItem = {
   quantity: number;
 };
 
-export type CartItem = DrinkItem | BurgerItem;
+/** 패스트푸드 단품 메뉴 (치킨·사이드·음료·디저트). 메뉴별 옵션(조각 수·크기·소스·맛)과 수량을 고른다 */
+export type SimpleItem = {
+  type: "simple";
+  menuId: FastfoodMenuId;
+  /** 옵션 묶음 id → 고른 선택지 id. 예: { pieces: "4", sauce: "honeyMustard" } */
+  options: Record<string, string>;
+  quantity: number;
+};
+
+export type CartItem = DrinkItem | BurgerItem | SimpleItem;
 
 /** 고르는 중인 음료. 온도는 손님이 직접 골라야 해서 처음에는 비어 있다 */
 export type DrinkDraft = Omit<DrinkItem, "temperature"> & { temperature: Temperature | null };
 /** 고르는 중인 버거. 세트/단품은 손님이 직접 골라야 해서 처음에는 비어 있다 */
 export type BurgerDraft = Omit<BurgerItem, "set"> & { set: boolean | null };
 
-export type DraftItem = DrinkDraft | BurgerDraft;
+export type DraftItem = DrinkDraft | BurgerDraft | SimpleItem;
 
 export type OrderState = {
   /** 이 키오스크의 사이즈 메뉴 (연습: Regular·Large, 실전: Large·Extra) */
@@ -84,6 +98,8 @@ export type OrderAction =
   | { type: "setDineOption"; value: DineOption }
   | { type: "selectMenu"; menuId: CafeMenuId }
   | { type: "selectBurger"; menuId: BurgerId }
+  | { type: "selectSimple"; menuId: FastfoodMenuId }
+  | { type: "setSimpleOption"; group: string; choice: string }
   | { type: "chooseSet"; set: boolean }
   | { type: "setSide"; value: SideId }
   | { type: "setSetDrink"; value: SetDrinkId }
@@ -114,13 +130,15 @@ export function orderReducer(state: OrderState, action: OrderAction): OrderState
   switch (action.type) {
     case "setDineOption":
       return { ...state, dineOption: action.value };
-    case "selectMenu":
+    case "selectMenu": {
+      /* 온도가 하나뿐인 음료(ICE 전용)는 미리 골라 둔다 */
+      const temps = getCafeMenu(action.menuId).tempOptions;
       return {
         ...state,
         draft: {
           type: "drink",
           menuId: action.menuId,
-          temperature: null,
+          temperature: temps.length === 1 ? temps[0] : null,
           size: SIZE_MENUS[state.sizeMenu][0].id,
           sizeExtra: 0,
           quantity: 1,
@@ -128,6 +146,24 @@ export function orderReducer(state: OrderState, action: OrderAction): OrderState
           freeOptions: {},
         },
       };
+    }
+    case "selectSimple":
+      return {
+        ...state,
+        draft: {
+          type: "simple",
+          menuId: action.menuId,
+          options: defaultMenuOptions(getFastfoodMenu(action.menuId)),
+          quantity: 1,
+        },
+      };
+    case "setSimpleOption": {
+      const draft = requireDraft(state);
+      if (draft.type !== "simple") throw new Error("단품 메뉴 옵션은 단품 메뉴를 고른 뒤에 바꿀 수 있어요");
+      const options = { ...draft.options, [action.group]: action.choice };
+      chosenMenuOptions(getFastfoodMenu(draft.menuId), options);
+      return { ...state, draft: { ...draft, options } };
+    }
     case "selectBurger":
       return {
         ...state,
@@ -155,8 +191,13 @@ export function orderReducer(state: OrderState, action: OrderAction): OrderState
       return { ...state, draft: { ...requireSetDraft(state), side: action.value } };
     case "setSetDrink":
       return { ...state, draft: { ...requireSetDraft(state), drink: action.value } };
-    case "setTemperature":
-      return { ...state, draft: { ...requireDrinkDraft(state), temperature: action.value } };
+    case "setTemperature": {
+      const draft = requireDrinkDraft(state);
+      if (!getCafeMenu(draft.menuId).tempOptions.includes(action.value)) {
+        throw new Error(`이 음료는 고를 수 없는 온도예요: ${action.value}`);
+      }
+      return { ...state, draft: { ...draft, temperature: action.value } };
+    }
     case "setSize":
       return {
         ...state,
@@ -247,6 +288,7 @@ function requireSetDraft(state: OrderState): BurgerDraft {
 
 /** 장바구니에 담을 수 있게 다 골랐는지 확인한다 */
 function completeDraft(draft: DraftItem): CartItem {
+  if (draft.type === "simple") return draft;
   if (draft.type === "drink") {
     if (!draft.temperature) throw new Error("온도를 먼저 골라야 해요");
     return { ...draft, temperature: draft.temperature };
@@ -275,6 +317,13 @@ export function paidOptionsPrice(counts: PaidOptionCounts): number {
 
 /** 한 개(한 잔) 가격. 고르는 중인 메뉴에도 쓸 수 있다 */
 export function itemUnitPrice(item: CartItem | DraftItem): number {
+  if (item.type === "simple") {
+    const menu = getFastfoodMenu(item.menuId);
+    return chosenMenuOptions(menu, item.options).reduce(
+      (sum, [, choice]) => sum + choice.price,
+      menu.price,
+    );
+  }
   if (item.type === "burger") {
     const burger = getBurger(item.menuId);
     if (!item.set) return burger.price;
@@ -314,16 +363,28 @@ export function cartCount(cart: readonly CartItem[]): number {
   return cart.reduce((sum, item) => sum + item.quantity, 0);
 }
 
-/** "아메리카노", "불고기버거 단품" */
+/** "아메리카노", "불고기버거 단품", "치즈스틱" */
 export function itemName(item: CartItem | DraftItem): string {
   if (item.type === "drink") return getCafeMenu(item.menuId).name;
+  if (item.type === "simple") return getFastfoodMenu(item.menuId).name;
   const name = getBurger(item.menuId).name;
   return item.set === null ? name : `${name} ${item.set ? "세트" : "단품"}`;
 }
 
-/** 수량 단위. 음료는 잔, 버거는 개 */
+/** 수량 단위. 음료는 잔, 버거는 개, 단품 메뉴는 메뉴마다 (개·조각·팩) */
 export function itemUnit(item: CartItem | DraftItem): string {
+  if (item.type === "simple") return getFastfoodMenu(item.menuId).unit;
   return item.type === "drink" ? "잔" : "개";
+}
+
+/** 단품 메뉴의 고른 옵션 이름. 예: "4조각 · 허니머스타드". 옵션이 없으면 "" */
+export function simpleOptionNames(
+  item: Pick<SimpleItem, "menuId" | "options">,
+  separator = " · ",
+): string {
+  return chosenMenuOptions(getFastfoodMenu(item.menuId), item.options)
+    .map(([, choice]) => choice.name)
+    .join(separator);
 }
 
 /**
@@ -331,6 +392,9 @@ export function itemUnit(item: CartItem | DraftItem): string {
  * 장바구니 요약처럼 좁은 곳은 short로 "휘핑". 옵션을 2개 이상 고르면 "휘핑크림 2"처럼 개수를 붙인다.
  */
 export function itemDetail(item: CartItem, { short = false } = {}): string {
+  if (item.type === "simple") {
+    return simpleOptionNames(item) || FASTFOOD_CATEGORY_LABEL[getFastfoodMenu(item.menuId).category];
+  }
   if (item.type === "burger") return setContents(item) ?? SINGLE_CONTENTS;
   const extras = selectedPaidOptions(item.paidOptions).map(([option, count]) => {
     const name = short ? option.shortName : option.name;

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BurgerIcon, MenuIcon } from "@/components/icons/kiosk-icons";
+import { BurgerIcon, FastfoodMenuIcon, MenuIcon } from "@/components/icons/kiosk-icons";
 import { formatWon, type CartItem, type DraftItem } from "@/features/order/order";
 
 /* 카페 키오스크 화면들이 함께 쓰는 모양 */
@@ -62,9 +62,9 @@ export function ItemIcon({
   size: number;
   shadow?: boolean;
 }) {
-  return item.type === "drink" ? (
-    <MenuIcon menuId={item.menuId} size={size} shadow={shadow} />
-  ) : (
-    <BurgerIcon burgerId={item.menuId} size={size} shadow={shadow} />
-  );
+  if (item.type === "drink") return <MenuIcon menuId={item.menuId} size={size} shadow={shadow} />;
+  if (item.type === "simple") {
+    return <FastfoodMenuIcon menuId={item.menuId} size={size} shadow={shadow} />;
+  }
+  return <BurgerIcon burgerId={item.menuId} size={size} shadow={shadow} />;
 }

@@ -12,6 +12,7 @@ import {
   itemName,
   itemPrice,
   payableTotal,
+  simpleOptionNames,
   type CartItem,
   type PaymentMethod,
 } from "@/features/order/order";
@@ -37,8 +38,11 @@ function formatReceiptTime(date: Date): string {
 /** 천 단위 쉼표만 (표 안의 금액은 "원"을 붙이지 않는다) */
 const amount = (value: number) => value.toLocaleString("ko-KR");
 
+/** "아이스 아메리카노 Large", "불고기버거 세트", "윙 4조각" */
 function receiptName(item: CartItem): string {
-  return item.type === "drink" ? realDrinkName(item) : itemName(item);
+  if (item.type === "drink") return realDrinkName(item);
+  if (item.type === "simple") return [itemName(item), simpleOptionNames(item, " ")].join(" ").trim();
+  return itemName(item);
 }
 
 /** 영수증 아래 가장자리 톱니 (시안의 path 그대로, 5px 간격) */

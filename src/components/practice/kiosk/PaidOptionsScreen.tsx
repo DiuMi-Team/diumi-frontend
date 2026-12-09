@@ -9,7 +9,7 @@ import {
   ScreenHeading,
   Spacer,
 } from "@/components/practice/kiosk/parts";
-import { PAID_OPTIONS, type PaidOption } from "@/features/cafe/catalog";
+import { getCafeMenu, getPaidOption, type PaidOption } from "@/features/cafe/catalog";
 import { formatWon, itemPrice, paidOptionsPrice } from "@/features/order/order";
 
 /** 유료 옵션 선택 (PA11, PA12) */
@@ -25,7 +25,7 @@ export function PaidOptionsScreen() {
   return (
     <>
       <ScreenHeading title="유료 옵션을 선택해 주세요" sub="필요한 옵션만 추가해 주세요" />
-      {PAID_OPTIONS.map((option) => (
+      {getCafeMenu(draft.menuId).paidOptions.map(getPaidOption).map((option) => (
         <PaidOptionRow key={option.id} option={option} count={draft.paidOptions[option.id] ?? 0} />
       ))}
       <div

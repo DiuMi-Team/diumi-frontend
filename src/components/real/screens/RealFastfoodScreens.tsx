@@ -1,7 +1,13 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { BurgerIcon, SetDrinkIcon, SetMealIcon, SideIcon } from "@/components/icons/kiosk-icons";
+import {
+  BurgerIcon,
+  FastfoodMenuIcon,
+  SetDrinkIcon,
+  SetMealIcon,
+  SideIcon,
+} from "@/components/icons/kiosk-icons";
 import { ChevronRightIcon } from "@/components/icons/ui-icons";
 import { KIOSK_COPY } from "@/components/practice/kiosk/copy";
 import { ScreenHeading, Spacer } from "@/components/practice/kiosk/parts";
@@ -38,6 +44,7 @@ import {
   itemDetail,
   itemName,
   itemPrice,
+  itemUnit,
   payableTotal,
   type DineOption,
   type OrderState,
@@ -303,13 +310,15 @@ export function RealOrderReviewScreen() {
       {empty && <EmptyCart />}
       <ul aria-label="주문 내역" className="flex flex-col gap-2.5">
         {order.cart.map((item, index) =>
-          item.type === "burger" ? (
+          item.type !== "drink" ? (
             <li
               key={index}
               className="flex flex-col gap-3 rounded-3xl bg-gray-1 px-[18px] py-4 short:gap-2 short:py-3"
             >
               <div className="flex items-center gap-3">
-                {item.set ? (
+                {item.type === "simple" ? (
+                  <FastfoodMenuIcon menuId={item.menuId} size={52} shadow={false} />
+                ) : item.set ? (
                   <SetMealIcon burgerId={item.menuId} width={64} />
                 ) : (
                   <BurgerIcon burgerId={item.menuId} size={52} shadow={false} />
@@ -329,7 +338,7 @@ export function RealOrderReviewScreen() {
                 <span>수량</span>
                 <Stepper
                   value={item.quantity}
-                  unit="개"
+                  unit={itemUnit(item)}
                   label={`${itemName(item)} 수량`}
                   onChange={(value) =>
                     act({ type: "setCartQuantity", index, value }, `cart:${index}:${value}`)

@@ -4,16 +4,20 @@ import { PaidOptionIcon } from "@/components/icons/kiosk-icons";
 import { ScreenHeading, Spacer } from "@/components/practice/kiosk/parts";
 import { useReal } from "@/components/real/RealContext";
 import { REAL_PRIMARY_CLASS, RealBottomBar, SelectTile, Stepper } from "@/components/real/parts";
-import { PAID_OPTIONS } from "@/features/cafe/catalog";
+import { getCafeMenu, getPaidOption } from "@/features/cafe/catalog";
 import { formatWon, itemPrice, paidOptionsPrice } from "@/features/order/order";
 
-/** 유료 옵션 (RCM04). 샷·시럽은 개수를 고르고, 휘핑크림은 넣거나 빼기만 한다 */
+/**
+ * 유료 옵션 (RCM04, CN03, CD03, CB03). 메뉴마다 고를 수 있는 옵션이 다르다(메뉴 데이터의 paidOptions).
+ * 샷·시럽·토핑은 개수를 고르고, 휘핑크림·탄산 강하게는 넣거나 빼기만 한다.
+ */
 export function RealPaidOptionsScreen() {
   const { order, act, back } = useReal();
   const draft = order.draft;
   if (draft?.type !== "drink") return null;
 
   const extra = paidOptionsPrice(draft.paidOptions);
+  const options = getCafeMenu(draft.menuId).paidOptions.map(getPaidOption);
 
   return (
     <>
@@ -21,7 +25,7 @@ export function RealPaidOptionsScreen() {
         title="유료 옵션을 선택해 주세요"
         sub="필요한 옵션만 추가해 주세요. 선택하지 않아도 돼요"
       />
-      {PAID_OPTIONS.map((option) => {
+      {options.map((option) => {
         const count = draft.paidOptions[option.id] ?? 0;
         const set = (value: number) =>
           act(
@@ -29,7 +33,7 @@ export function RealPaidOptionsScreen() {
             `paid:${option.id}:${value}`,
           );
 
-        if (option.id === "whip") {
+        if (option.kind === "toggle") {
           return (
             <SelectTile
               key={option.id}

@@ -29,6 +29,15 @@ describe("키 변환", () => {
       session_type: "REAL_MISSION",
     });
   });
+
+  it("대문자 코드 키는 바꾸지 않는다", () => {
+    expect(
+      toSnakeKeys({ paidOptions: { SHOT_ADD: 2, WHIPPED_CREAM: 1 }, iceAmount: "ICE_LESS" }),
+    ).toEqual({
+      paid_options: { SHOT_ADD: 2, WHIPPED_CREAM: 1 },
+      ice_amount: "ICE_LESS",
+    });
+  });
 });
 
 describe("apiRequest", () => {

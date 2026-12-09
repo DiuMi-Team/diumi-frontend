@@ -1,6 +1,8 @@
 "use client";
 
 import { createContext, use, type ReactNode } from "react";
+import type { CafeCategoryId } from "@/features/cafe/catalog";
+import type { FastfoodCategoryId } from "@/features/fastfood/catalog";
 import type { OrderAction, OrderState } from "@/features/order/order";
 import type { RealScreen } from "@/features/real/flow";
 import type { MissionJudgement } from "@/features/real/judge";
@@ -36,7 +38,15 @@ type RealContextValue = {
   retryResult: () => void;
   /** 멤버십 적립처럼 아직 만들지 않은 기능 */
   comingSoon: () => void;
+  /**
+   * 메뉴판에서 고른 분류. 메뉴를 담고 메뉴판으로 돌아와도 그 분류가 그대로 열려 있다 (CN05, CB05).
+   * 분류를 누르는 건 백엔드에 행동으로 보내지 않는다 (틀린 행동으로 셀 수 있어서).
+   */
+  menuCategory: MenuCategory;
+  setMenuCategory: (category: MenuCategory) => void;
 };
+
+export type MenuCategory = CafeCategoryId | FastfoodCategoryId;
 
 const RealContext = createContext<RealContextValue | null>(null);
 

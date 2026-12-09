@@ -8,13 +8,19 @@ import {
   RealBottomBar,
   SelectTile,
 } from "@/components/real/parts";
-import { FREE_OPTIONS } from "@/features/cafe/catalog";
+import { FREE_OPTIONS, getCafeMenu } from "@/features/cafe/catalog";
 
-/** 무료 옵션 (RCM05). 고르지 않으면 기본값으로 만든다 */
+/**
+ * 무료 옵션 (RCM05, CN04, CB04). 고르지 않으면 기본값으로 만든다.
+ * 메뉴마다 고르는 옵션이 다르다(메뉴 데이터의 freeOptions). 커피가 아닌 음료는 커피 농도 대신 단맛.
+ */
 export function RealFreeOptionsScreen() {
   const { order, act, back } = useReal();
   const draft = order.draft;
   if (draft?.type !== "drink") return null;
+
+  const keys = getCafeMenu(draft.menuId).freeOptions;
+  const groups = FREE_OPTIONS.filter((group) => keys.includes(group.key));
 
   return (
     <>
@@ -22,7 +28,7 @@ export function RealFreeOptionsScreen() {
         title="무료 옵션을 선택해 주세요"
         sub="취향에 맞게 바꾸거나 기본값으로 진행해요"
       />
-      {FREE_OPTIONS.map((group) => (
+      {groups.map((group) => (
         <div
           key={group.key}
           role="group"

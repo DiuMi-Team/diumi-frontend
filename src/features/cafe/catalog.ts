@@ -1,25 +1,90 @@
-/** 카페 키오스크 메뉴판. 연습모드와 실전모드가 함께 쓴다. */
+import menusData from "./menus.json";
 
-export type CafeMenuId = "americano" | "latte" | "coldbrew" | "mocha";
+/**
+ * 카페 키오스크 메뉴판. 연습모드와 실전모드가 함께 쓴다.
+ * 메뉴는 menus.json에 데이터로 둔다(분류·이름·가격·그림·표시·온도·옵션). 내용 검증은 catalog.test.ts가 한다.
+ * 연습모드는 커피 분류만 쓴다.
+ */
+
+export type CafeMenuId =
+  /* 커피 (연습·실전) */
+  | "americano"
+  | "latte"
+  | "coldbrew"
+  | "mocha"
+  /* 신메뉴 */
+  | "blackSesameLatte"
+  | "vanillaColdbrew"
+  | "strawberryLatte"
+  | "matchaCreamLatte"
+  /* 디카페인 */
+  | "decafAmericano"
+  | "decafLatte"
+  | "decafColdbrew"
+  | "decafMocha"
+  /* 음료 */
+  | "lemonade"
+  | "greenTeaLatte"
+  | "chocoLatte"
+  | "yujaTea";
 export type Temperature = "hot" | "ice";
 export type CupSize = "regular" | "large" | "extra";
 
+export type CafeCategoryId = "new" | "coffee" | "decaf" | "drink";
+/** 메뉴 카드 왼쪽 위 표시. NEW, 디카페인, ICE 전용 */
+export type CafeBadge = "new" | "decaf" | "iceOnly";
+/** 메뉴 그림 이름. 디카페인은 같은 커피 그림을 쓴다 */
+export type CafeMenuIcon =
+  | "americano"
+  | "latte"
+  | "coldbrew"
+  | "mocha"
+  | "blackSesameLatte"
+  | "vanillaColdbrew"
+  | "strawberryLatte"
+  | "matchaCreamLatte"
+  | "lemonade"
+  | "greenTeaLatte"
+  | "chocoLatte"
+  | "yujaTea";
+
 export type CafeMenu = {
   id: CafeMenuId;
+  category: CafeCategoryId;
+  /** 장바구니·옵션 제목에 쓰는 전체 이름. 예: "디카페인 아메리카노" */
   name: string;
+  /** 메뉴 카드에 쓰는 짧은 이름. 없으면 name. 예: 디카페인 카드는 "아메리카노" */
+  cardName?: string;
   price: number;
+  icon: CafeMenuIcon;
+  badge?: CafeBadge;
+  /** 고를 수 있는 온도. 하나뿐이면 미리 골라 둔다 (레몬에이드는 ICE만) */
+  tempOptions: readonly Temperature[];
+  /** 유료 옵션 화면에 보여 줄 옵션 (순서대로) */
+  paidOptions: readonly PaidOptionId[];
+  /** 무료 옵션 화면에 보여 줄 옵션 (순서대로) */
+  freeOptions: readonly FreeOptionKey[];
 };
 
-export const CAFE_MENUS: readonly CafeMenu[] = [
-  { id: "americano", name: "아메리카노", price: 3200 },
-  { id: "latte", name: "카페라떼", price: 4200 },
-  { id: "coldbrew", name: "콜드브루", price: 4500 },
-  { id: "mocha", name: "카페모카", price: 4800 },
+/* JSON은 글자 그대로의 타입을 잃으므로 여기서 메뉴 타입으로 맞춘다 */
+export const CAFE_MENUS: readonly CafeMenu[] = menusData as CafeMenu[];
+
+export const CAFE_MENU_CATEGORIES: readonly { id: CafeCategoryId; label: string }[] = [
+  { id: "new", label: "신메뉴" },
+  { id: "coffee", label: "커피" },
+  { id: "decaf", label: "디카페인" },
+  { id: "drink", label: "음료" },
 ];
 
-export const CAFE_CATEGORIES = ["신메뉴", "커피", "디카페인", "음료"] as const;
-/** 메뉴판이 처음 열릴 때 선택된 분류 */
+export const CAFE_CATEGORIES = CAFE_MENU_CATEGORIES.map((category) => category.label);
+/** 실전 메뉴판이 처음 열릴 때 선택된 분류 (사용자 결정: 신메뉴부터 보여 준다) */
+export const DEFAULT_CAFE_CATEGORY: CafeCategoryId = "new";
+/** 연습 메뉴판은 커피 분류만 열려 있어 커피가 선택돼 있다 */
 export const DEFAULT_CATEGORY = "커피";
+
+export function cafeMenusIn(category: CafeCategoryId): readonly CafeMenu[] {
+  return CAFE_MENUS.filter((menu) => menu.category === category);
+}
 
 /**
  * 사이즈 메뉴. 연습 키오스크는 Regular(기본)·Large(+500원),
@@ -59,7 +124,16 @@ export function getCafeMenu(id: CafeMenuId): CafeMenu {
   return menu;
 }
 
-export type PaidOptionId = "shot" | "vanilla" | "hazelnut" | "whip";
+export type PaidOptionId =
+  | "blackSesame"
+  | "shot"
+  | "decafShot"
+  | "vanilla"
+  | "hazelnut"
+  | "whip"
+  | "lemon"
+  | "honey"
+  | "sparkling";
 
 export type PaidOption = {
   id: PaidOptionId;
@@ -67,14 +141,21 @@ export type PaidOption = {
   /** 장바구니 요약처럼 좁은 곳에 쓰는 이름 */
   shortName: string;
   price: number;
+  /** count: − 숫자 ＋로 개수를 고른다. toggle: 넣거나 빼기만 한다 (휘핑크림, 탄산 강하게) */
+  kind: "count" | "toggle";
 };
 
-/** 유료 옵션. 잔마다 붙는 가격이다 */
+/** 유료 옵션. 잔마다 붙는 가격이다. 화면·장바구니는 이 순서로 보여 준다 */
 export const PAID_OPTIONS: readonly PaidOption[] = [
-  { id: "shot", name: "샷 추가", shortName: "샷", price: 500 },
-  { id: "vanilla", name: "바닐라 시럽", shortName: "바닐라", price: 500 },
-  { id: "hazelnut", name: "헤이즐넛 시럽", shortName: "헤이즐넛", price: 500 },
-  { id: "whip", name: "휘핑크림", shortName: "휘핑", price: 500 },
+  { id: "blackSesame", name: "흑임자 토핑 추가", shortName: "흑임자", price: 500, kind: "count" },
+  { id: "shot", name: "샷 추가", shortName: "샷", price: 500, kind: "count" },
+  { id: "decafShot", name: "디카페인 샷 추가", shortName: "디카페인 샷", price: 500, kind: "count" },
+  { id: "vanilla", name: "바닐라 시럽", shortName: "바닐라", price: 500, kind: "count" },
+  { id: "hazelnut", name: "헤이즐넛 시럽", shortName: "헤이즐넛", price: 500, kind: "count" },
+  { id: "whip", name: "휘핑크림", shortName: "휘핑", price: 500, kind: "toggle" },
+  { id: "lemon", name: "레몬 슬라이스 추가", shortName: "레몬", price: 500, kind: "count" },
+  { id: "honey", name: "꿀 추가", shortName: "꿀", price: 500, kind: "count" },
+  { id: "sparkling", name: "탄산 강하게", shortName: "탄산 강하게", price: 0, kind: "toggle" },
 ];
 
 export function getPaidOption(id: PaidOptionId): PaidOption {
@@ -84,7 +165,7 @@ export function getPaidOption(id: PaidOptionId): PaidOption {
 }
 
 /** 무료 옵션 (실전 키오스크). 고르지 않으면 기본값으로 만든다 */
-export type FreeOptionKey = "ice" | "strength" | "straw";
+export type FreeOptionKey = "ice" | "strength" | "sweetness" | "straw";
 
 export type FreeOptionChoice = {
   id: string;
@@ -119,6 +200,16 @@ export const FREE_OPTIONS: readonly FreeOptionGroup[] = [
     defaultId: "normal",
     choices: [
       { id: "light", name: "연하게", note: "물 추가", summary: "연하게" },
+      { id: "normal", name: "기본" },
+    ],
+  },
+  /* 커피가 아닌 음료는 커피 농도 대신 단맛을 고른다 */
+  {
+    key: "sweetness",
+    label: "단맛",
+    defaultId: "normal",
+    choices: [
+      { id: "less", name: "덜 달게", summary: "덜 달게" },
       { id: "normal", name: "기본" },
     ],
   },
